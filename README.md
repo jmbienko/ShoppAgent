@@ -1,73 +1,221 @@
-# React + TypeScript + Vite
+# Agent Commerce Control Plane (MVP)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## What is this?
 
-Currently, two official plugins are available:
+This repository contains an MVP prototype that explores how AI shopping agents (e.g. Gemini) can interact with a real e-commerce store via structured APIs instead of crawling web pages.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+The goal is to validate a simple but critical idea:
 
-## React Compiler
+> **Can an AI agent reliably discover products and initiate real checkout using an API layer, not HTML?**
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+If the answer is yes, this unlocks a new category of agent-native commerce infrastructure.
 
-## Expanding the ESLint configuration
+---
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Business Idea (High Level)
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+As AI agents become capable of shopping, merchants face a new problem:
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+- They don't control how agents browse their sites
+- They can't enforce rules, limits, or safety
+- Crawling HTML is fragile, slow, and unsafe for transactions
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### The idea
+
+Create a control layer between AI agents and e-commerce systems that:
+
+- exposes clean, structured product data
+- enables safe checkout initiation
+- gives merchants visibility and control
+
+**This MVP is the smallest possible version of that idea.**
+
+---
+
+## What this MVP is (and is not)
+
+### This MVP proves
+
+- AI agents can shop without crawling
+- WooCommerce can support agent-driven checkout
+- A backend "control plane" is technically viable
+
+### This MVP does NOT try to solve
+
+- payments
+- fraud
+- authentication
+- multi-tenant SaaS
+- analytics or optimization
+- Google UCP full compliance
+
+Those come later only if this works.
+
+---
+
+## Architecture Overview
+
+```
+AI Agent (Gemini)
+   │
+   │ tool calls (structured)
+   ▼
+Backend API (this repo)
+   │
+   │ WooCommerce REST API
+   ▼
+WooCommerce Store
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+The backend acts as a trusted intermediary:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+- agents never crawl the shop
+- agents never see raw WooCommerce APIs
+- all commerce actions go through this layer
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+---
+
+## Frontend (UI Concept)
+
+The frontend (not implemented here) represents a merchant dashboard that would eventually allow:
+
+- enabling/disabling agent checkout
+- controlling which products agents can sell
+- monitoring agent-driven orders
+- setting limits and safety rules
+
+For this MVP:
+
+- the frontend is mocked only
+- no UI logic is required to test the core idea
+
+The backend is intentionally frontend-agnostic.
+
+---
+
+## Backend MVP Logic
+
+The backend is a minimal Node.js + TypeScript API designed to be:
+
+- easy for AI agents to use
+- easy for developers to reason about
+- safe by default
+
+### Core responsibilities
+
+#### 1. Product discovery
+
+- Fetch products from WooCommerce via REST API
+- Filter:
+  - published products only
+  - in-stock only
+- Normalize product data into a clean schema:
+  - id
+  - title
+  - price
+  - currency
+  - availability
+
+Agents never parse HTML or guess prices.
+
+#### 2. Product verification
+
+- Retrieve a single product by ID
+- Confirm availability before checkout
+- Fail fast if product is invalid or unavailable
+
+This prevents agents from acting on stale data.
+
+#### 3. Checkout initiation
+
+- Generate a real WooCommerce checkout URL
+- Uses WooCommerce's add-to-cart checkout flow
+- No payment handling in the backend
+- User completes checkout directly in WooCommerce
+
+This keeps the system simple and safe.
+
+---
+
+## API Endpoints (MVP)
+
+| Endpoint | Purpose |
+|----------|---------|
+| `GET /products/search` | Agent product discovery |
+| `GET /products/:id` | Product verification |
+| `POST /checkout` | Checkout URL generation |
+
+All responses are JSON only.
+No HTML. No redirects. No scraping.
+
+---
+
+## AI Agent Integration
+
+AI agents (e.g. Gemini) interact with this backend via tool calls.
+
+Key principles:
+
+- agents must prefer tools over browsing
+- agents must not infer prices or availability
+- checkout must always be initiated via the API
+
+This repo is designed to plug directly into an agent tool schema.
+
+---
+
+## How to Test the MVP
+
+1. Run the backend locally
+2. Connect it to a real WooCommerce store
+3. Define Gemini tools that map 1:1 to API endpoints
+4. Ask the agent to:
+   - find a product
+   - verify it
+   - initiate checkout
+5. Complete checkout as a human user
+
+**If a real order appears in WooCommerce → MVP success.**
+
+---
+
+## Why WooCommerce?
+
+WooCommerce is used because:
+
+- it's widely available
+- it has a REST API
+- it supports real checkout links
+- it represents real merchant complexity
+
+If this works with WooCommerce, it will work elsewhere.
+
+---
+
+## What this could become (if validated)
+
+If this MVP succeeds, future iterations could include:
+
+- merchant policies and limits
+- agent-specific permissions
+- analytics and monitoring
+- UCP / agent protocol compliance
+- multi-shop SaaS offering
+
+None of that is built until the core loop is proven.
+
+---
+
+## Mental Model
+
+> "This project turns a traditional e-commerce store into an API-native shop that AI agents can safely use."
+
+---
+
+## Status
+
+**Experimental / MVP / Research prototype**
+
+This repo exists to answer one question:
+
+> **Is agent-native commerce technically and practically viable today?**
