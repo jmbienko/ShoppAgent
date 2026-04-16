@@ -12,6 +12,62 @@ If the answer is yes, this unlocks a new category of agent-native commerce infra
 
 ---
 
+## Project Structure
+
+```
+ShoppAgent/
+├── src/                    # Frontend - React merchant dashboard (mockup)
+│   ├── components/         # UI components, charts, layout
+│   ├── pages/              # Dashboard pages (Overview, Agents, Safety, etc.)
+│   └── data/               # Mock data for UI
+│
+├── backend/                # Backend API - Express + TypeScript
+│   ├── src/
+│   │   ├── routes/         # API endpoints (products, checkout)
+│   │   ├── services/       # WooCommerce integration
+│   │   └── types/          # TypeScript interfaces
+│   └── .env                # WooCommerce credentials
+│
+└── agent/                  # AI Agent - Gemini-powered shopping assistant
+    ├── src/
+    │   ├── index.ts        # Interactive CLI agent
+    │   ├── tools.ts        # Gemini function definitions
+    │   └── api-client.ts   # Backend API client
+    └── .env                # Gemini API key
+```
+
+| Component | Purpose | Tech Stack |
+|-----------|---------|------------|
+| **Frontend** | Merchant dashboard to monitor/control AI agents | React, Tailwind, Recharts |
+| **Backend** | API layer between agents and WooCommerce | Express, TypeScript, Axios |
+| **Agent** | AI shopping assistant that uses the API | Gemini API, Function Calling |
+
+---
+
+## Quick Start
+
+### 1. Backend (required)
+```bash
+cd backend
+cp .env.example .env          # Add your WooCommerce credentials
+npm install && npm run dev    # Runs on http://localhost:3001
+```
+
+### 2. Frontend (optional - for dashboard UI)
+```bash
+cd ..                         # Back to root
+npm install && npm run dev    # Runs on http://localhost:5173
+```
+
+### 3. AI Agent (optional - for Gemini integration)
+```bash
+cd agent
+cp .env.example .env          # Add your Gemini API key
+npm install && npm start      # Interactive shopping assistant
+```
+
+---
+
 ## Business Idea (High Level)
 
 As AI agents become capable of shopping, merchants face a new problem:
